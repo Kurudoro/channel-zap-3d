@@ -117,7 +117,8 @@ function log(s){logs.unshift(s);logs=logs.slice(0,4);logEl.innerHTML=logs.map(x=
 function caption(name,txt){speakerEl.textContent=name;wordsEl.textContent=txt;captions.classList.add('show');captionTimer=3.1}
 const API_BASE='https://channel-zap-3d-api.onrender.com';
 let aiReady=false, speechSeq=0;
-async function checkAI(){try{const r=await fetch(API_BASE+'/api/health');const j=await r.json();aiReady=!!j.apiConfigured;document.querySelector('#status').textContent=aiReady?'● AI LIVE · 출연자 자율 대화':'● LIVE · AI 서버 준비 중';}catch(e){aiReady=false}}
+function updateStatus(){const cfg=channels[channel];document.querySelector('#status').textContent=aiReady?'● AI LIVE · 출연자 자율 대화':'● LIVE · '+cfg.name+' · 자율 상호작용'}
+async function checkAI(){try{const r=await fetch(API_BASE+'/api/health');const j=await r.json();aiReady=!!j.apiConfigured;updateStatus();}catch(e){aiReady=false;updateStatus()}}
 checkAI();
 async function askAI(a,b,act,fallback,seq,channelAtStart){
  try{
@@ -173,7 +174,7 @@ function buildChannel(){
  bcam.position.set(0,2.5,9.5);bcam.lookAt(0,1.5,0);
  elapsed=0;camTimer=5;eventTimer=2;logs=[];log('새로운 방송이 시작됐습니다.');log('출연자들이 서로를 살피고 있습니다.');
  document.querySelector('#ch').textContent='CH '+String(channel+1).padStart(2,'0');document.querySelector('#genre').textContent=cfg.sub;
- document.querySelector('#status').textContent='● LIVE · '+cfg.name+' · 자율 상호작용';
+ updateStatus();
 }
 buildChannel();
 
