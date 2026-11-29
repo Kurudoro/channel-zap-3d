@@ -47,7 +47,22 @@ const server=http.createServer(async(req,res)=>{
         "최근 기억: "+JSON.stringify(memory),
         "최근 방송 상황: "+JSON.stringify(Array.isArray(body.recentBroadcast)?body.recentBroadcast.slice(0,4):[])
       ].join("\n");
-      const prompt="너는 3D 방송 시뮬레이션의 한 출연자다. 아래 상황을 바탕으로 지금 이 출연자가 실제로 말할 한국어 대사 한두 문장을 새로 만들어라. 방송 장르와 역할, 감정, 상대와의 관계, 최근 기억을 반영하고 앞선 대사와 똑같은 표현을 반복하지 마라. 대본 설명이나 이름표 없이 대사만 출력하라. 홈쇼핑이면 상품 진행에 맞게, 드라마면 장면의 감정에 맞게, 토크쇼면 자연스러운 대화로 말하라. 무작위로 뜬금없는 주제를 꺼내지 말고 현재 상황에 반응하라.\n\n"+context;
+      const topic=safe(body.topic,700);
+      const cue=safe(body.cue,300);
+      const history=Array.isArray(body.conversationHistory)?body.conversationHistory.slice(-8):[];
+      const transcript=history.map(x=>safe(x.speaker,30)+": "+safe(x.line,300)).join("\\n");
+      const prompt="너는 방송에 출연 중인 한 명의 실제 사람처럼 행동한다. 프로그램의 고정 주제와 직전 대화에 집중해 자연스럽게 대화하라.\n"+
+       "중요 규칙:\n"+
+       "1) 매번 새 주제를 멋대로 꺼내지 말고, 직전 발언의 구체적인 내용에 직접 답하라.\n"+
+       "2) 상대의 주장에 동의·반박·질문·농담·경험 공유 중 하나로 반응하고, 대화가 논리적으로 이어지게 하라.\n"+
+       "3) '정말 대단하네요', '그렇군요', '와 대박' 같은 빈 리액션이나 방송 진행용 상투어만으로 답하지 마라.\n"+
+       "4) 캐릭터 성격과 프로그램 형식에 맞는 말투를 유지하되, 성격을 과장해 이상한 말이나 무관한 행동을 하지 마라.\n"+
+       "5) 한 번에 한국어 구어체 1~2문장만 말하라. 설명, 화자 이름, 무대 지시문은 출력하지 마라.\n"+
+       "6) 홈쇼핑은 상품의 구체적 기능과 의문을 주고받고, 토크쇼는 주제에 대한 의견·경험을 교환하며, 예능은 미션·상황에 반응하고, 연애 리얼리티는 관계의 미묘한 감정을 유지하고, 드라마는 장면의 갈등을 이어가라.\n"+
+       "프로그램 주제: "+topic+"\n"+
+       "추가 상황: "+cue+"\n"+
+       "직전 대화:\\n"+(transcript||"아직 대화가 시작되지 않았다. 프로그램 주제를 자연스럽게 꺼내라.")+"\n"+
+       "현재 출연자 정보:\\n"+context;
       const upstream=await fetch("https://api.openai.com/v1/responses",{
         method:"POST",
         headers:{"Authorization":"Bearer "+API_KEY,"Content-Type":"application/json"},
